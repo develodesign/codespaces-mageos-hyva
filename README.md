@@ -362,7 +362,7 @@ Rebuilding the container resets the database, so setup runs again in full on the
 The Codespace includes an SSH server, which PhpStorm and `gh codespace ssh` connect through. On your computer, with the [GitHub CLI](https://cli.github.com) installed:
 
 1. Let `gh` manage your Codespaces: `gh auth refresh -h github.com -s codespace`
-2. Save the connections: `gh codespace ssh --config > ~/.ssh/codespaces`. Run this again after creating a new Codespace.
+2. Save the connections: `gh codespace ssh --config > ~/.ssh/codespaces`. Only running Codespaces are included, so start yours first. Run this again after creating a new one.
 3. Add these two lines to the end of `~/.ssh/config`, if they are not there:
    ```
    Match all
