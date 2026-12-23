@@ -226,11 +226,13 @@ else
 fi
   php -d memory_limit=-1 bin/magento deploy:mode:set developer
   php -d memory_limit=-1 bin/magento setup:di:compile
-  # Newer Magento versions have a second module that depends on Magento_TwoFactorAuth, so turn both off together
-  TWO_FACTOR_MODULES="Magento_TwoFactorAuth"
-  if grep -q "'Magento_AdminAdobeImsTwoFactorAuth'" app/etc/config.php; then
-    TWO_FACTOR_MODULES="Magento_AdminAdobeImsTwoFactorAuth ${TWO_FACTOR_MODULES}"
-  fi
+  # Some versions add modules that depend on Magento_TwoFactorAuth, so turn off whichever are installed together
+  TWO_FACTOR_MODULES=""
+  for module in Magento_AdminAdobeImsTwoFactorAuth MageOS_PasskeyAuth Magento_TwoFactorAuth; do
+    if grep -q "'${module}'" app/etc/config.php; then
+      TWO_FACTOR_MODULES="${TWO_FACTOR_MODULES} ${module}"
+    fi
+  done
   php -d memory_limit=-1 bin/magento module:disable ${TWO_FACTOR_MODULES}
   php -d memory_limit=-1 bin/magento config:set catalog/search/engine opensearch
   php -d memory_limit=-1 bin/magento config:set catalog/search/opensearch_server_hostname localhost
