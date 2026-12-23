@@ -13,9 +13,10 @@ max_allowed_packet = 128M
 bind-address = 0.0.0.0
 sql_mode=NO_ENGINE_SUBSTITUTION
 
-# A Codespace can stop without shutting MariaDB down. If that happens before a reindex has been
-# written to disk, MariaDB cannot start again ("Cannot replay rename of tablespace").
-# These settings write changes out within seconds instead of leaving them in memory.
+# Workaround for a MariaDB 11.4.14 bug (MDEV-42713). A Codespace can stop without shutting MariaDB
+# down, and if a reindex has not been written to disk it cannot start again ("Cannot replay rename
+# of tablespace"). These settings write changes out within seconds. Remove them once a MariaDB
+# release with the fix is installed: https://github.com/MariaDB/server/pull/6297
 innodb_max_dirty_pages_pct = 0
 innodb_io_capacity = 2000
 innodb_io_capacity_max = 4000
