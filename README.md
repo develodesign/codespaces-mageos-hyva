@@ -357,6 +357,22 @@ Do not commit changes the setup makes to `app/etc/config.php`, as `start.sh` tur
 
 Rebuilding the container resets the database, so setup runs again in full on the next start. Changes to the Dockerfile need a rebuild, not just a restart.
 
+### Connecting with PhpStorm
+
+The Codespace includes an SSH server, which PhpStorm and `gh codespace ssh` connect through. On your computer, with the [GitHub CLI](https://cli.github.com) installed:
+
+1. Let `gh` manage your Codespaces: `gh auth refresh -h github.com -s codespace`
+2. Save the connections: `gh codespace ssh --config > ~/.ssh/codespaces`. Run this again after creating a new Codespace.
+3. Add these two lines to the end of `~/.ssh/config`, if they are not there:
+   ```
+   Match all
+   Include ~/.ssh/codespaces
+   ```
+4. In PhpStorm, go to **Remote Development > SSH** and add a connection. Use the `cs.` host name from `~/.ssh/codespaces`, port 22, user `vscode`, and **OpenSSH config and authentication agent**.
+5. Set the project directory to `/workspaces/<repository name>`. This folder is in the Codespace, not on your computer.
+
+A Codespace created before the SSH server was added needs a rebuild.
+
 ### Adding Custom Composer Repositories
 Edit your `composer.json` or use:
 ```bash

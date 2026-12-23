@@ -4,7 +4,10 @@
         "dockerfile": "Dockerfile"
     },
     "features": {
-        "ghcr.io/devcontainers/features/docker-in-docker:2.12.4": {}
+        "ghcr.io/devcontainers/features/docker-in-docker:2.12.4": {},
+        "ghcr.io/devcontainers/features/sshd:1": {
+            "version": "latest"
+        }
     },
 	"forwardPorts": [8080, 8081, 3306, 6379, 1025, 8025, 9200],
 	"portsAttributes": {
