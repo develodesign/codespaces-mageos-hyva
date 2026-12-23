@@ -354,7 +354,7 @@ Restart a running Codespace to pick up new secrets.
 
 Do not commit changes the setup makes to `app/etc/config.php`, as `start.sh` turns off two-factor login there.
 
-Rebuilding the container resets the database. Changes to the Dockerfile need a rebuild, not just a restart.
+Rebuilding the container resets the database, so setup runs again in full on the next start. Changes to the Dockerfile need a rebuild, not just a restart.
 
 ### Adding Custom Composer Repositories
 Edit your `composer.json` or use:

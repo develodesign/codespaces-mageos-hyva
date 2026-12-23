@@ -55,6 +55,15 @@ cd "${CODESPACES_REPO_ROOT}"
 # Start services AFTER permissions are set
 source "${CODESPACES_REPO_ROOT}/.devcontainer/scripts/start_services.sh"
 
+# A rebuild keeps the flag but loses the database, so check the database is really there
+if [ -f ".devcontainer/db-installed.flag" ]; then
+  table_count=$(MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mariadb -u root -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento2';")
+  if [ "${table_count}" -eq 0 ]; then
+    echo "The database is empty or missing, running the full setup again."
+    rm .devcontainer/db-installed.flag
+  fi
+fi
+
 if [ -f ".devcontainer/db-installed.flag" ]; then
   echo "${PLATFORM_NAME} already installed, skipping installation/import."
   if [ "${HYVA_LICENCE_KEY}" ]; then
@@ -116,6 +125,8 @@ else
         echo "Configuring Composer to bypass security advisories..."
         ${COMPOSER_COMMAND} config --global audit.block-insecure false
 
+        # Composer would index classes left by an earlier run, which setup:upgrade then deletes
+        rm -rf generated/code generated/metadata
         ${COMPOSER_COMMAND} install --no-dev --optimize-autoloader 
     fi
 
