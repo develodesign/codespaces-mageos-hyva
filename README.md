@@ -24,7 +24,6 @@ A complete GitHub Codespaces development setup for Mage-OS (Magento Open Source)
 - Docker-in-Docker support for additional containers (Mailpit, OpenSearch, phpMyAdmin)
 - n98-magerun2 CLI tool pre-installed
 - AI CLI tools (Gemini CLI, Claude Code) pre-installed
-- Magento Claude Agents collection auto-installed
 - Persistent installation detection (skips reinstall on restart)
 - Xdebug pre-installed for debugging
 
@@ -70,7 +69,6 @@ Add these under **Settings > Secrets and variables > Codespaces**. Secrets added
      - **If `PLATFORM_NAME=magento`**: Installs Magento from https://repo.magento.com/
    - Installs sample data (if `INSTALL_SAMPLE_DATA=YES`)
    - Installs fresh instance or uses existing database
-   - Installs Awesome Claude Agents from GitHub
    - Builds the Hyvä theme (if license key provided)
    - Creates `.devcontainer/db-installed.flag` to skip reinstall on subsequent starts
 
@@ -254,7 +252,6 @@ Then restart the Codespace. The `start.sh` script will detect the missing flag a
 - The environment uses Valkey (a Redis-compatible store) for sessions, cache, and full page cache
 - OpenSearch runs in a Docker container with security disabled for development ease
 - Xdebug is installed but not enabled by default
-- Awesome Claude Agents are automatically cloned and installed to `~/.claude/agents`
 - X-frame-options are patched to allow Magento's quick view functionality
 - Services are managed through Supervisor with automatic restart policies
 - Docker containers (Mailpit, OpenSearch, phpMyAdmin) have `--restart unless-stopped` policies
