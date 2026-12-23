@@ -144,13 +144,6 @@ else
     echo "============ Installing New ${PLATFORM_NAME} Instance ============"
     mariadb -u root -p${MYSQL_ROOT_PASSWORD} -e "CREATE DATABASE IF NOT EXISTS magento2;"
 
-    # After a rebuild, env.php says ${PLATFORM_NAME} is installed but the database is empty, and setup:install fails
-    table_count=$(MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mariadb -u root -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento2';")
-    if [ -f "app/etc/env.php" ] && [ "${table_count}" -eq 0 ]; then
-      echo "The database is empty, moving the old app/etc/env.php to app/etc/env.php.bak"
-      mv app/etc/env.php app/etc/env.php.bak
-    fi
-
     url="https://${CODESPACE_NAME}-8080.app.github.dev/"
     echo "Installing ${PLATFORM_NAME} with URL: $url"
     
