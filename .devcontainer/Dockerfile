@@ -82,6 +82,9 @@ RUN pecl install redis xdebug && docker-php-ext-enable redis xdebug
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
+# Install rclone, used to download an existing database from Wasabi
+COPY --from=rclone/rclone:1.76.1 /usr/local/bin/rclone /usr/local/bin/rclone
+
 # Install MariaDB Server 11.4 (for Magento 2.4.9 compatibility)
 RUN apt-get update && apt-get install -y software-properties-common dirmngr \
     && curl -LsSO https://downloads.mariadb.com/MariaDB/mariadb_repo_setup \

@@ -207,6 +207,11 @@ else
   echo "============ ${PLATFORM_NAME} is installed, copying CS env.php ============"
   cp ${CODESPACES_REPO_ROOT}/.devcontainer/config/env.php ${CODESPACES_REPO_ROOT}/app/etc/env.php
   sed -i "s|codespaces.domain|https://${CODESPACE_NAME}-8080.app.github.dev|g" ${CODESPACES_REPO_ROOT}/app/etc/env.php
+
+  "${CODESPACES_REPO_ROOT}/.devcontainer/scripts/import_database.sh"
+  if [ -n "${WASABI_STAGING_DB:-}" ]; then
+    php -d memory_limit=-1 bin/magento setup:upgrade
+  fi
 fi
   php -d memory_limit=-1 bin/magento deploy:mode:set developer
   php -d memory_limit=-1 bin/magento setup:di:compile

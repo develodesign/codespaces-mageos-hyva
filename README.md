@@ -39,6 +39,16 @@ A complete GitHub Codespaces development setup for Mage-OS (Magento Open Source)
   - `MAGENTO_COMPOSER_AUTH_USER`: Adobe Commerce Marketplace username
   - `MAGENTO_COMPOSER_AUTH_PASS`: Adobe Commerce Marketplace password
 
+- Optional secrets (only needed to import an existing database, see [Importing a Database from Wasabi](#importing-a-database-from-wasabi)):
+  - `WASABI_AUTH_KEY`: Wasabi access key
+  - `WASABI_AUTH_SECRET`: Wasabi secret key
+  - `WASABI_REGION`: Wasabi region, e.g. `eu-west-1`
+  - `WASABI_BUCKET`: Bucket name
+  - `WASABI_STAGING_DB`: Database file name in the bucket
+  - `STAGING_BASE_URL`: Store address saved in that database
+
+Add these under **Settings > Secrets and variables > Codespaces**. Secrets added under Actions do not reach a Codespace. Check whether your organisation already provides them before adding your own.
+
 
 ## Getting Started
 
@@ -280,6 +290,69 @@ To skip fresh installation and use an existing database:
 1. Set `INSTALL_MAGENTO: "NO"` in `.devcontainer/devcontainer.json`
 2. Place your pre-configured `env.php` in `.devcontainer/config/env.php`
 3. The `start.sh` script will copy this file to `app/etc/env.php` and update the base URL
+4. Import your database into `magento2` yourself, or let the Codespace do it from Wasabi as described below
+
+### Importing a Database from Wasabi
+
+With `INSTALL_MAGENTO=NO` and the Wasabi secrets set, `start.sh` runs `.devcontainer/scripts/import_database.sh`. It:
+
+- Downloads the `.sql.gz` file with [rclone](https://rclone.org/) and imports it into `magento2`, only if that database is empty
+- Replaces the host in `STAGING_BASE_URL` with the Codespace address in `core_config_data`, and clears the cookie domain
+- Points Magento at the local OpenSearch
+- Turns off outgoing email, including Mageplaza SMTP
+- Drops the database if the import fails, so the next start tries again
+
+`start.sh` then runs `setup:upgrade`. If `WASABI_STAGING_DB` is not set, the import is skipped.
+
+**Upload the database from your computer**
+
+Name the file `<environment>.<project>.sql.gz`, for example `staging.example.sql.gz`. Remove or anonymise real customer data first.
+
+```bash
+brew install rclone
+
+# Save the Wasabi address, then add your keys when prompted
+rclone config create wasabi s3 provider=Wasabi region=eu-west-1 endpoint=s3.eu-west-1.wasabisys.com no_check_bucket=true
+rclone config
+
+# Upload, then check it arrived
+rclone copyto "/path/to/staging.example.sql.gz" wasabi:BUCKET/staging.example.sql.gz --progress
+rclone lsl wasabi:BUCKET
+```
+
+**Add the secrets**
+
+```bash
+gh secret set WASABI_REGION --app codespaces --repo OWNER/REPO --body "eu-west-1"
+gh secret set WASABI_BUCKET --app codespaces --repo OWNER/REPO --body "BUCKET"
+gh secret set WASABI_STAGING_DB --app codespaces --repo OWNER/REPO --body "staging.example.sql.gz"
+gh secret set STAGING_BASE_URL --app codespaces --repo OWNER/REPO --body "https://staging.example.com/"
+
+# These two ask for the value, so it stays out of your shell history
+gh secret set WASABI_AUTH_KEY --app codespaces --repo OWNER/REPO
+gh secret set WASABI_AUTH_SECRET --app codespaces --repo OWNER/REPO
+```
+
+Restart a running Codespace to pick up new secrets.
+
+**Good to know**
+
+- Anyone who can open a Codespace on the repository can use these keys. Use a separate Wasabi user that can only list and download from that bucket.
+- Wasabi's **Require MFA** setting blocks access keys. An "explicit deny" error with a working key usually means it is on for that user.
+- Product images are not in the database, so they will be missing.
+- Passwords and API keys saved in the database need the original site's encryption key in `env.php`.
+
+### Adding This Setup to an Existing Project
+
+1. Copy `.devcontainer/` into a new branch of your project.
+2. Merge `.devcontainer/config/.gitignore` with your own `.gitignore`, and save the result in **both** places. `start.sh` copies the `.devcontainer` one over the root one each time it runs.
+3. Set the PHP version in `.devcontainer/Dockerfile` to match production. Check what your Magento version supports in `composer.lock`.
+4. Set `PLATFORM_NAME`, `INSTALL_MAGENTO=NO` and `INSTALL_SAMPLE_DATA=NO` in `.devcontainer/devcontainer.json`. `INSTALL_MAGENTO=NO` does not turn sample data off.
+5. Push the branch, then create the Codespace on it.
+
+Do not commit changes the setup makes to `app/etc/config.php`, as `start.sh` turns off two-factor login there.
+
+Rebuilding the container resets the database. Changes to the Dockerfile need a rebuild, not just a restart.
 
 ### Adding Custom Composer Repositories
 Edit your `composer.json` or use:
