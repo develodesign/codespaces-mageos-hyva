@@ -350,7 +350,8 @@ Restart a running Codespace to pick up new secrets.
 2. Merge `.devcontainer/config/.gitignore` with your own `.gitignore`, and save the result in **both** places. `start.sh` copies the `.devcontainer` one over the root one each time it runs.
 3. Set the PHP version in `.devcontainer/Dockerfile` to match production. Check what your Magento version supports in `composer.lock`.
 4. Set `PLATFORM_NAME`, `INSTALL_MAGENTO=NO` and `INSTALL_SAMPLE_DATA=NO` in `.devcontainer/devcontainer.json`. `INSTALL_MAGENTO=NO` does not turn sample data off.
-5. Push the branch, then create the Codespace on it.
+5. If `auth.json` is not in the repository, add its contents as a Codespaces secret called `COMPOSER_AUTH`, which Composer reads by itself. `MAGENTO_COMPOSER_AUTH_USER` and `MAGENTO_COMPOSER_AUTH_PASS` are only used when creating a new project.
+6. Push the branch, then create the Codespace on it.
 
 Do not commit changes the setup makes to `app/etc/config.php`, as `start.sh` turns off two-factor login there.
 
