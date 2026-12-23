@@ -217,12 +217,6 @@ fi
   php -d memory_limit=-1 bin/magento indexer:reindex
   php -d memory_limit=-1 bin/magento cache:flush
 
-  # Install Claude agents
-  git clone https://github.com/rubenzantingh/claude-code-magento-agents
-  mkdir -p ~/.claude/agents
-  cp -r "$(pwd)/claude-code-magento-agents/" ~/.claude/agents
-  rm -rf ./claude-code-magento-agents
-
   # Add mage alias for bin/magento
   echo "alias mage='bin/magento'" >> ~/.bashrc
 
