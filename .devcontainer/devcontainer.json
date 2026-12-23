@@ -17,7 +17,8 @@
 	  "9200": { "label": "OpenSearch" }
 	},
 	"onCreateCommand": "bash -c '.devcontainer/scripts/setup.sh'",
-    "postAttachCommand": "bash -c '.devcontainer/scripts/start.sh'"
+    "postStartCommand": "bash -c '.devcontainer/scripts/start_in_background.sh'",
+    "postAttachCommand": "bash -c '.devcontainer/scripts/show_progress.sh'"
 	,
 	"containerEnv": {
 	    "PLATFORM_NAME": "${localEnv:PLATFORM_NAME:mage-os}",

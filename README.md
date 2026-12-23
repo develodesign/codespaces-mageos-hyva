@@ -62,7 +62,7 @@ Add these under **Settings > Secrets and variables > Codespaces**. Secrets added
    - Installs AI CLI tools (Gemini CLI, Claude Code)
    - Starts Docker containers (Mailpit, OpenSearch, phpMyAdmin)
 
-   **Phase 2 - Application Setup** (`start.sh` via `postAttachCommand`):
+   **Phase 2 - Application Setup** (`start.sh` via `postStartCommand`, in the background each time the Codespace starts):
    - Configures and starts Supervisor services (Nginx, MariaDB, Valkey, PHP-FPM)
    - Installs Node.js using `n` package manager
    - Creates project using `composer create-project`:
@@ -179,7 +179,9 @@ Key configuration files are located in `.devcontainer/`:
 
 **Scripts Directory** (`.devcontainer/scripts/`):
 - `setup.sh` - Initial setup (runs during container creation)
-- `start.sh` - Application startup (runs on container attach)
+- `start.sh` - Application startup
+- `start_in_background.sh` - Runs `start.sh` each time the Codespace starts, even with no editor open. Output goes to `/tmp/start.log`
+- `show_progress.sh` - Shows that output when you open the Codespace, until setup finishes
 - `start_services.sh` - Modular service management (sourced by start.sh)
 - `status.sh` - Service status checker
 
