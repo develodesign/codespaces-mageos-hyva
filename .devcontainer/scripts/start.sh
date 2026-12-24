@@ -234,7 +234,6 @@ fi
     fi
   done
   php -d memory_limit=-1 bin/magento module:disable ${TWO_FACTOR_MODULES}
-  php -d memory_limit=-1 bin/magento config:set catalog/search/engine opensearch
   php -d memory_limit=-1 bin/magento config:set catalog/search/opensearch_server_hostname localhost
   php -d memory_limit=-1 bin/magento config:set catalog/search/opensearch_server_port 9200
   php -d memory_limit=-1 bin/magento indexer:reindex

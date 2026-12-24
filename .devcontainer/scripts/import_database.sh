@@ -72,7 +72,7 @@ UPDATE core_config_data SET value = REPLACE(value, 'http://${SITE_HOST}', 'https
 
 DELETE FROM core_config_data
  WHERE path IN ('web/cookie/cookie_domain', 'admin/url/use_custom', 'admin/url/custom',
-                'system/smtp/disable', 'smtp/general/enabled', 'catalog/search/engine')
+                'system/smtp/disable', 'smtp/general/enabled')
     OR path LIKE 'catalog/search/opensearch\\_%';
 DELETE FROM core_config_data
  WHERE scope = 'default' AND path IN ('web/unsecure/base_url', 'web/secure/base_url');
@@ -80,7 +80,6 @@ DELETE FROM core_config_data
 INSERT INTO core_config_data (scope, scope_id, path, value) VALUES
   ('default', 0, 'web/unsecure/base_url', '${SITE_URL}'),
   ('default', 0, 'web/secure/base_url', '${SITE_URL}'),
-  ('default', 0, 'catalog/search/engine', 'opensearch'),
   ('default', 0, 'catalog/search/opensearch_server_hostname', 'localhost'),
   ('default', 0, 'catalog/search/opensearch_server_port', '9200'),
   ('default', 0, 'catalog/search/opensearch_enable_auth', '0'),
@@ -88,6 +87,10 @@ INSERT INTO core_config_data (scope, scope_id, path, value) VALUES
   ('default', 0, 'catalog/search/opensearch_server_timeout', '15'),
   ('default', 0, 'system/smtp/disable', '1'),
   ('default', 0, 'smtp/general/enabled', '0');
+
+-- Keep the search engine the site already uses, and only set one if there is none
+INSERT IGNORE INTO core_config_data (scope, scope_id, path, value) VALUES
+  ('default', 0, 'catalog/search/engine', 'opensearch');
 SQL
 
 echo "Site addresses now in the database:"
