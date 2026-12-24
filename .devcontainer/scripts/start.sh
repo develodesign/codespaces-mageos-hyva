@@ -55,6 +55,15 @@ cd "${CODESPACES_REPO_ROOT}"
 # Start services AFTER permissions are set
 source "${CODESPACES_REPO_ROOT}/.devcontainer/scripts/start_services.sh"
 
+# A rebuild keeps the flag but loses the database, so check the database is really there
+if [ -f ".devcontainer/db-installed.flag" ]; then
+  table_count=$(MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mariadb -u root -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='magento2';")
+  if [ "${table_count}" -eq 0 ]; then
+    echo "The database is empty or missing, running the full setup again."
+    rm .devcontainer/db-installed.flag
+  fi
+fi
+
 if [ -f ".devcontainer/db-installed.flag" ]; then
   echo "${PLATFORM_NAME} already installed, skipping installation/import."
   if [ "${HYVA_LICENCE_KEY}" ]; then
@@ -116,6 +125,8 @@ else
         echo "Configuring Composer to bypass security advisories..."
         ${COMPOSER_COMMAND} config --global audit.block-insecure false
 
+        # Composer would index classes left by an earlier run, which setup:upgrade then deletes
+        rm -rf generated/code generated/metadata
         ${COMPOSER_COMMAND} install --no-dev --optimize-autoloader 
     fi
 
@@ -207,11 +218,22 @@ else
   echo "============ ${PLATFORM_NAME} is installed, copying CS env.php ============"
   cp ${CODESPACES_REPO_ROOT}/.devcontainer/config/env.php ${CODESPACES_REPO_ROOT}/app/etc/env.php
   sed -i "s|codespaces.domain|https://${CODESPACE_NAME}-8080.app.github.dev|g" ${CODESPACES_REPO_ROOT}/app/etc/env.php
+
+  "${CODESPACES_REPO_ROOT}/.devcontainer/scripts/import_database.sh"
+  if [ -n "${WASABI_STAGING_DB:-}" ]; then
+    php -d memory_limit=-1 bin/magento setup:upgrade
+  fi
 fi
   php -d memory_limit=-1 bin/magento deploy:mode:set developer
   php -d memory_limit=-1 bin/magento setup:di:compile
-  php -d memory_limit=-1 bin/magento module:disable Magento_TwoFactorAuth
-  php -d memory_limit=-1 bin/magento config:set catalog/search/engine opensearch
+  # Some versions add modules that depend on Magento_TwoFactorAuth, so turn off whichever are installed together
+  TWO_FACTOR_MODULES=""
+  for module in Magento_AdminAdobeImsTwoFactorAuth MageOS_PasskeyAuth Magento_TwoFactorAuth; do
+    if grep -q "'${module}'" app/etc/config.php; then
+      TWO_FACTOR_MODULES="${TWO_FACTOR_MODULES} ${module}"
+    fi
+  done
+  php -d memory_limit=-1 bin/magento module:disable ${TWO_FACTOR_MODULES}
   php -d memory_limit=-1 bin/magento config:set catalog/search/opensearch_server_hostname localhost
   php -d memory_limit=-1 bin/magento config:set catalog/search/opensearch_server_port 9200
   php -d memory_limit=-1 bin/magento indexer:reindex

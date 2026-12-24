@@ -24,7 +24,6 @@ A complete GitHub Codespaces development setup for Mage-OS (Magento Open Source)
 - Docker-in-Docker support for additional containers (Mailpit, OpenSearch, phpMyAdmin)
 - n98-magerun2 CLI tool pre-installed
 - AI CLI tools (Gemini CLI, Claude Code) pre-installed
-- Magento Claude Agents collection auto-installed
 - Persistent installation detection (skips reinstall on restart)
 - Xdebug pre-installed for debugging
 
@@ -39,6 +38,16 @@ A complete GitHub Codespaces development setup for Mage-OS (Magento Open Source)
   - `MAGENTO_COMPOSER_AUTH_USER`: Adobe Commerce Marketplace username
   - `MAGENTO_COMPOSER_AUTH_PASS`: Adobe Commerce Marketplace password
 
+- Optional secrets (only needed to import an existing database, see [Importing a Database from Wasabi](#importing-a-database-from-wasabi)):
+  - `WASABI_AUTH_KEY`: Wasabi access key
+  - `WASABI_AUTH_SECRET`: Wasabi secret key
+  - `WASABI_REGION`: Wasabi region, e.g. `eu-west-1`
+  - `WASABI_BUCKET`: Bucket name
+  - `WASABI_STAGING_DB`: Database file name in the bucket
+  - `STAGING_BASE_URL`: Store address saved in that database
+
+Add these under **Settings > Secrets and variables > Codespaces**. Secrets added under Actions do not reach a Codespace. Check whether your organisation already provides them before adding your own.
+
 
 ## Getting Started
 
@@ -52,7 +61,7 @@ A complete GitHub Codespaces development setup for Mage-OS (Magento Open Source)
    - Installs AI CLI tools (Gemini CLI, Claude Code)
    - Starts Docker containers (Mailpit, OpenSearch, phpMyAdmin)
 
-   **Phase 2 - Application Setup** (`start.sh` via `postAttachCommand`):
+   **Phase 2 - Application Setup** (`start.sh` via `postStartCommand`, in the background each time the Codespace starts):
    - Configures and starts Supervisor services (Nginx, MariaDB, Valkey, PHP-FPM)
    - Installs Node.js using `n` package manager
    - Creates project using `composer create-project`:
@@ -60,7 +69,6 @@ A complete GitHub Codespaces development setup for Mage-OS (Magento Open Source)
      - **If `PLATFORM_NAME=magento`**: Installs Magento from https://repo.magento.com/
    - Installs sample data (if `INSTALL_SAMPLE_DATA=YES`)
    - Installs fresh instance or uses existing database
-   - Installs Awesome Claude Agents from GitHub
    - Builds the Hyvä theme (if license key provided)
    - Creates `.devcontainer/db-installed.flag` to skip reinstall on subsequent starts
 
@@ -169,7 +177,9 @@ Key configuration files are located in `.devcontainer/`:
 
 **Scripts Directory** (`.devcontainer/scripts/`):
 - `setup.sh` - Initial setup (runs during container creation)
-- `start.sh` - Application startup (runs on container attach)
+- `start.sh` - Application startup
+- `start_in_background.sh` - Runs `start.sh` each time the Codespace starts, even with no editor open. Output goes to `/tmp/start.log`
+- `show_progress.sh` - Shows that output when you open the Codespace, until setup finishes
 - `start_services.sh` - Modular service management (sourced by start.sh)
 - `status.sh` - Service status checker
 
@@ -242,7 +252,6 @@ Then restart the Codespace. The `start.sh` script will detect the missing flag a
 - The environment uses Valkey (a Redis-compatible store) for sessions, cache, and full page cache
 - OpenSearch runs in a Docker container with security disabled for development ease
 - Xdebug is installed but not enabled by default
-- Awesome Claude Agents are automatically cloned and installed to `~/.claude/agents`
 - X-frame-options are patched to allow Magento's quick view functionality
 - Services are managed through Supervisor with automatic restart policies
 - Docker containers (Mailpit, OpenSearch, phpMyAdmin) have `--restart unless-stopped` policies
@@ -280,6 +289,86 @@ To skip fresh installation and use an existing database:
 1. Set `INSTALL_MAGENTO: "NO"` in `.devcontainer/devcontainer.json`
 2. Place your pre-configured `env.php` in `.devcontainer/config/env.php`
 3. The `start.sh` script will copy this file to `app/etc/env.php` and update the base URL
+4. Import your database into `magento2` yourself, or let the Codespace do it from Wasabi as described below
+
+### Importing a Database from Wasabi
+
+With `INSTALL_MAGENTO=NO` and the Wasabi secrets set, `start.sh` runs `.devcontainer/scripts/import_database.sh`. It:
+
+- Downloads the `.sql.gz` file with [rclone](https://rclone.org/) and imports it into `magento2`, only if that database is empty
+- Replaces the host in `STAGING_BASE_URL` with the Codespace address in `core_config_data`, and clears the cookie domain
+- Points Magento at the local OpenSearch
+- Turns off outgoing email, including Mageplaza SMTP
+- Drops the database if the import fails, so the next start tries again
+
+`start.sh` then runs `setup:upgrade`. If `WASABI_STAGING_DB` is not set, the import is skipped.
+
+**Upload the database from your computer**
+
+Name the file `<environment>.<project>.sql.gz`, for example `staging.example.sql.gz`. Remove or anonymise real customer data first.
+
+```bash
+brew install rclone
+
+# Save the Wasabi address, then add your keys when prompted
+rclone config create wasabi s3 provider=Wasabi region=eu-west-1 endpoint=s3.eu-west-1.wasabisys.com no_check_bucket=true
+rclone config
+
+# Upload, then check it arrived
+rclone copyto "/path/to/staging.example.sql.gz" wasabi:BUCKET/staging.example.sql.gz --progress
+rclone lsl wasabi:BUCKET
+```
+
+**Add the secrets**
+
+```bash
+gh secret set WASABI_REGION --app codespaces --repo OWNER/REPO --body "eu-west-1"
+gh secret set WASABI_BUCKET --app codespaces --repo OWNER/REPO --body "BUCKET"
+gh secret set WASABI_STAGING_DB --app codespaces --repo OWNER/REPO --body "staging.example.sql.gz"
+gh secret set STAGING_BASE_URL --app codespaces --repo OWNER/REPO --body "https://staging.example.com/"
+
+# These two ask for the value, so it stays out of your shell history
+gh secret set WASABI_AUTH_KEY --app codespaces --repo OWNER/REPO
+gh secret set WASABI_AUTH_SECRET --app codespaces --repo OWNER/REPO
+```
+
+Restart a running Codespace to pick up new secrets.
+
+**Good to know**
+
+- Anyone who can open a Codespace on the repository can use these keys. Use a separate Wasabi user that can only list and download from that bucket.
+- Wasabi's **Require MFA** setting blocks access keys. An "explicit deny" error with a working key usually means it is on for that user.
+- Product images are not in the database, so they will be missing.
+- Passwords and API keys saved in the database need the original site's encryption key in `env.php`.
+
+### Adding This Setup to an Existing Project
+
+1. Copy `.devcontainer/` into a new branch of your project.
+2. Merge `.devcontainer/config/.gitignore` with your own `.gitignore`, and save the result in **both** places. `start.sh` copies the `.devcontainer` one over the root one each time it runs.
+3. Set the PHP version in `.devcontainer/Dockerfile` to match production. Check what your Magento version supports in `composer.lock`.
+4. Set `PLATFORM_NAME`, `INSTALL_MAGENTO=NO` and `INSTALL_SAMPLE_DATA=NO` in `.devcontainer/devcontainer.json`. `INSTALL_MAGENTO=NO` does not turn sample data off.
+5. If `auth.json` is not in the repository, add its contents as a Codespaces secret called `COMPOSER_AUTH`, which Composer reads by itself. `MAGENTO_COMPOSER_AUTH_USER` and `MAGENTO_COMPOSER_AUTH_PASS` are only used when creating a new project.
+6. Push the branch, then create the Codespace on it.
+
+Do not commit changes the setup makes to `app/etc/config.php`, as `start.sh` turns off two-factor login there.
+
+Rebuilding the container resets the database, so setup runs again in full on the next start. Changes to the Dockerfile need a rebuild, not just a restart.
+
+### Connecting with PhpStorm
+
+The Codespace includes an SSH server, which PhpStorm and `gh codespace ssh` connect through. On your computer, with the [GitHub CLI](https://cli.github.com) installed:
+
+1. Let `gh` manage your Codespaces: `gh auth refresh -h github.com -s codespace`
+2. Save the connections: `gh codespace ssh --config > ~/.ssh/codespaces`. Only running Codespaces are included, so start yours first. Run this again after creating a new one.
+3. Add these two lines to the end of `~/.ssh/config`, if they are not there:
+   ```
+   Match all
+   Include ~/.ssh/codespaces
+   ```
+4. In PhpStorm, go to **Remote Development > SSH** and add a connection. Use the `cs.` host name from `~/.ssh/codespaces`, port 22, user `vscode`, and **OpenSSH config and authentication agent**.
+5. Set the project directory to `/workspaces/<repository name>`. This folder is in the Codespace, not on your computer.
+
+A Codespace created before the SSH server was added needs a rebuild.
 
 ### Adding Custom Composer Repositories
 Edit your `composer.json` or use:
